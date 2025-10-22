@@ -1,0 +1,67 @@
+import streamlit as st
+
+# Product catalog
+products = {
+    "A1": {"name": "Snickers", "price": 1.00, "stock": 5},
+    "A2": {"name": "Starburst", "price": 1.00, "stock": 5},
+    "B1": {"name": "Doritos", "price": 2.75, "stock": 5},
+    "B2": {"name": "Chocolate Pumpkin", "price": 1.25, "stock": 5},
+}
+
+# Session state to track selections
+if "selected" not in st.session_state:
+    st.session_state.selected = []
+if "loyalty_points" not in st.session_state:
+    st.session_state.loyalty_points = 0
+
+st.title("Smart Vending Machine")
+
+# Display products
+st.subheader("Select Items")
+for code, item in products.items():
+    if item["stock"] > 0:
+        if st.button(f"{code}: {item['name']} (£{item['price']:.2f})"):
+            st.session_state.selected.append(code)
+
+# Show selected items
+if st.session_state.selected:
+    st.subheader("Selected Items")
+    total = 0
+    for code in st.session_state.selected:
+        item = products[code]
+        st.write(f"{code}: {item['name']} - £{item['price']:.2f}")
+        total += item["price"]
+
+    # Discount and loyalty
+    code_input = st.text_input("Enter discount or loyalty codes")
+    if "SAVE10" in code_input.upper():
+        total *= 0.90
+        st.write("10% discount applied")
+    if "LOYALTY123" in code_input.upper():
+        total *= 0.95
+        st.write("5% loyalty discount applied")
+
+    total = round(total, 2)
+    tax = round(total * 0.10, 2)
+    final_total = round(total + tax, 2)
+
+    st.write(f"Subtotal: £{total:.2f}")
+    st.write(f"Tax: £{tax:.2f}")
+    st.write(f"Total to Pay: £{final_total:.2f}")
+
+    # Payment
+    payment_method = st.radio("Choose payment method", ["Cash", "Card"])
+    amount = st.number_input("Enter payment amount (£)", min_value=0.0)
+    if st.button("Confirm Payment"):
+        if amount >= final_total:
+            st.success("Payment accepted")
+            st.write(f"Change: £{amount - final_total:.2f}")
+            st.session_state.loyalty_points += int(final_total)
+            st.write(f"Loyalty points earned: {int(final_total)}")
+            st.write("Thank you for shopping!")
+            st.session_state.selected = []
+        else:
+            st.error("Insufficient payment")
+
+else:
+    st.info("No items selected yet.")
